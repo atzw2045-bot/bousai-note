@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="防災ノート">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>わが家の防災ノート</title>
+<style>
+  :root{
+    --red:#b3261e; --red-soft:#fdecea; --blue:#0b5394; --blue-soft:#e7f0fa;
+    --orange:#b45f06; --orange-soft:#fff3e0; --green:#2e7d32; --green-soft:#e8f5e9;
+    --ink:#1f1f1f; --muted:#6b6b6b; --line:#e3ddd3; --bg:#f6f3ee; --card:#fff;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+  a{color:var(--blue)}
+  .wrap{max-width:720px;margin:0 auto;padding:12px 14px 110px}
+  header.top{background:var(--red);color:#fff;position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+  header.top .bar{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:12px 14px;min-height:56px}
+  header.top h1{font-size:20px;margin:0;font-weight:700;line-height:1.3}
+  .back{color:#fff;text-decoration:none;font-size:16px;padding:6px 10px 6px 0;white-space:nowrap}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+  .card h2{font-size:18px;margin:0 0 8px}
+  .quick{border:2px solid var(--red)}
+  .quick h2{color:var(--red)}
+  .qrow{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;align-items:flex-start}
+  .qrow:first-of-type{border-top:0}
+  .qrow .ic{font-size:24px;width:32px;text-align:center;flex:none}
+  .qrow .lbl{font-size:13px;color:var(--muted)}
+  .qrow .v{font-weight:700;font-size:18px;word-break:break-all}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+  @media (min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:4px;min-height:104px}
+  .tile .ic{font-size:28px;line-height:1}
+  .tile .t{font-weight:700;font-size:16px;line-height:1.35}
+  .tile .s{font-size:13px;color:var(--muted)}
+  .tile.warn{border-color:var(--orange);background:var(--orange-soft)}
+  .banner{border-radius:12px;padding:12px 14px;margin:12px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .banner.ok{background:var(--green-soft);color:var(--green)}
+  .banner.warn{background:var(--orange-soft);color:var(--orange)}
+  .alert{background:var(--red-soft);color:var(--red);border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:700}
+  .hint{background:#fff;border-left:4px solid var(--blue);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:15px;color:#333}
+  .info{background:var(--blue-soft);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:15px;white-space:pre-wrap}
+  .info b{display:block;margin-bottom:4px;color:var(--blue)}
+  .field{padding:10px 0;border-top:1px solid var(--line)}
+  .field:first-child{border-top:0;padding-top:0}
+  .field .lbl{font-size:13px;color:var(--muted);margin-bottom:2px}
+  .val{white-space:pre-wrap;word-break:break-word;font-size:17px}
+  .val.big{font-size:20px;font-weight:700}
+  .empty{color:#aaa;font-size:15px}
+  .tel{display:inline-block;background:var(--green-soft);color:var(--green);font-weight:700;text-decoration:none;border-radius:10px;padding:6px 12px;font-size:18px}
+  .item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff}
+  .item .it{font-weight:700;font-size:18px;margin-bottom:4px}
+  .item .it small{font-weight:400;color:var(--muted);font-size:14px;margin-left:6px}
+  .row{display:flex;gap:8px;font-size:15px;padding:2px 0;align-items:center}
+  .row .k{color:var(--muted);flex:none;min-width:5.5em}
+  .row .v2{white-space:pre-wrap;word-break:break-word}
+  .badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+  .badge.red{background:var(--red-soft);color:var(--red)}
+  .badge.orange{background:var(--orange-soft);color:var(--orange)}
+  .checks label{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line);font-size:17px;cursor:pointer}
+  .checks label:first-child{border-top:0}
+  .checks input{width:24px;height:24px;flex:none;accent-color:var(--green)}
+  .checks .done span{color:var(--muted);text-decoration:line-through}
+  .progress{height:10px;background:#eee;border-radius:99px;overflow:hidden;margin:6px 0 2px}
+  .progress i{display:block;height:100%;background:var(--green)}
+  .btn{appearance:none;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#ece7df;color:var(--ink)}
+  .btn.primary{background:var(--red);color:#fff}
+  .btn.blue{background:var(--blue);color:#fff}
+  .btn.small{padding:7px 12px;font-size:14px;border-radius:10px}
+  .btn.danger{background:#fff;color:var(--red);border:1px solid var(--red)}
+  .btn.block{display:flex;width:100%;margin:8px 0}
+  .actions{position:fixed;left:0;right:0;bottom:0;background:rgba(246,243,238,.96);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:5}
+  .actions .in{max-width:720px;margin:0 auto;display:flex;gap:10px}
+  .actions .btn{flex:1}
+  label.f{display:block;margin:14px 0 4px;font-weight:700;font-size:15px}
+  input[type=text],input[type=tel],input[type=date],textarea{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:1px solid #cfc7ba;border-radius:10px;background:#fff;color:var(--ink)}
+  textarea{min-height:110px;resize:vertical;line-height:1.55}
+  .edit-item{border:1px dashed #cfc7ba;border-radius:12px;padding:4px 12px 12px;margin:12px 0;background:#fffdf9}
+  .edit-item .head{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .check-edit{display:flex;gap:8px;margin:8px 0}
+  .check-edit input{flex:1}
+  .foot{display:flex;flex-direction:column;gap:8px;margin:18px 0}
+  .muted{color:var(--muted);font-size:14px}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:20;max-width:90vw}
+  @media print{
+    body{background:#fff;font-size:12pt}
+    header.top{position:static;background:#fff;color:#000;border-bottom:2px solid #000}
+    .noprint,.actions,.back{display:none!important}
+    .card{break-inside:avoid;border-color:#999}
+    .wrap{padding-bottom:0}
+    .tel{background:none;padding:0;color:#000}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<script id="embedded-data" type="application/json">null</script>
+<script>
+"use strict";
+// このページの元の中身（家族に配るファイルを作るときに使う）
+const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const KEY = 'bousai-note-v1';
+
+const SECTIONS = [
+  { id:'shelter', icon:'🏫', title:'避難場所', kind:'form',
+    hint:'避難場所は市町村のハザードマップで確認できます。地震・洪水・津波で避難先がちがうことがあるので、種類ごとに決めておきましょう。',
+    fields:[
+      {k:'meet', label:'まず集まる場所（家の近く）', ph:'例：〇〇公園の時計の下', big:true},
+      {k:'primary', label:'第一避難場所', ph:'例：〇〇小学校 体育館', big:true},
+      {k:'primaryRoute', label:'行き方・目印', type:'textarea', ph:'例：家を出て右、コンビニの角を左。歩いて10分'},
+      {k:'secondary', label:'第二避難場所（第一に行けない時）', ph:'例：〇〇中学校'},
+      {k:'secondaryRoute', label:'行き方・目印', type:'textarea'},
+      {k:'flood', label:'大雨・洪水の時の避難先', ph:'例：〇〇中学校の3階'},
+      {k:'memo', label:'メモ', type:'textarea'}
+    ]},
+  { id:'tsunami', icon:'🌊', title:'津波の時', kind:'form',
+    alert:'強い揺れ・長い揺れを感じたら、警報を待たずにすぐ高い所へ。家族を探しに戻らない。',
+    fields:[
+      {k:'place', label:'津波避難場所（高台・津波避難ビル）', ph:'例：〇〇神社の高台', big:true},
+      {k:'route', label:'行き方・かかる時間', type:'textarea', ph:'例：坂道を上って歩いて8分'},
+      {k:'near', label:'間に合わない時の、近くの高い建物', ph:'例：〇〇マンション（5階建て）の外階段'},
+      {k:'height', label:'高さのメモ', ph:'例：自宅は海抜3m、避難場所は海抜25m'},
+      {k:'rule', label:'家族の約束', type:'textarea',
+        def:'・揺れたら、それぞれがすぐ高い所へ逃げる（家族を待たない）\n・一度逃げたら、警報・注意報が解除されるまで戻らない\n・原則、歩いて逃げる（車は渋滞で逃げ遅れるため）'}
+    ]},
+  { id:'cannot', icon:'🚧', title:'避難場所まで行けない時', kind:'form',
+    fields:[
+      {k:'rule', label:'行けない時の約束', type:'textarea',
+        def:'・道が危ない時（浸水・がれき・火事）は、無理に移動しない\n・近くの頑丈で高い建物に逃げる（垂直避難）\n・夜や大雨で外が危ない時は、家の2階以上の安全な部屋へ\n・今どこにいるかを、171などで家族に知らせる'},
+      {k:'stay', label:'家にとどまる時の安全な場所', ph:'例：水害→2階の寝室／地震→家具の少ない廊下'},
+      {k:'alt', label:'かわりに逃げる場所', ph:'例：近所の〇〇さんの家、〇〇ビル'},
+      {k:'memo', label:'メモ', type:'textarea'}
+    ]},
+  { id:'contact', icon:'📞', title:'連絡方法', kind:'form',
+    info:{title:'災害用伝言ダイヤル171の使い方',
+      text:'録音：171 → 1 → 電話番号 → 伝言を話す\n再生：171 → 2 → 電話番号 → 伝言を聞く\nネット版は「災害用伝言板（web171）」\n携帯電話会社の「災害用伝言板」も使えます\n※毎月1日・15日などに体験できます。家族で練習しておきましょう'},
+    fields:[
+      {k:'order', label:'連絡する順番', type:'textarea',
+        def:'1. LINEなどのメッセージ\n2. 災害用伝言ダイヤル171\n3. 遠くに住む親戚に伝言をたのむ'},
+      {k:'n171', label:'171に登録する電話番号（家族共通）', type:'tel', ph:'例：自宅の電話番号'},
+      {k:'relay', label:'中継役の親戚・知人（遠くに住む人）', ph:'例：大阪のおばあちゃん 06-XXXX-XXXX'},
+      {k:'message', label:'伝言に入れること', def:'だれが・無事かどうか・今いる場所・これから行く場所'},
+      {k:'noContact', label:'連絡がとれない時の約束', type:'textarea',
+        def:'・決めた避難場所に行って待つ\n・避難所の掲示板に、名前と行き先を書いて残す\n・家を離れる時は、玄関にメモを残す'}
+    ]},
+  { id:'family', icon:'👨‍👩‍👧', title:'家族の情報', kind:'list', unit:'人', addLabel:'家族を追加',
+    hint:'はぐれた時やケガをした時に役立ちます。持病・薬・アレルギーは、だれが見てもわかるように書きましょう。',
+    fields:[
+      {k:'name', label:'名前', ph:'例：山田 花子'},
+      {k:'relation', label:'続柄', ph:'例：母'},
+      {k:'phone', label:'電話番号', type:'tel'},
+      {k:'day', label:'昼間いる場所', ph:'例：〇〇小学校 3年2組／〇〇会社'},
+      {k:'blood', label:'血液型', ph:'例：A型'},
+      {k:'health', label:'持病・薬・アレルギー', type:'textarea', ph:'例：ぜんそく。吸入薬を毎日使う／卵アレルギー'}
+    ], defaults:[]},
+  { id:'phones', icon:'☎️', title:'緊急連絡先', kind:'list', unit:'件', addLabel:'連絡先を追加',
+    fields:[
+      {k:'name', label:'名前'},
+      {k:'phone', label:'電話番号', type:'tel'},
+      {k:'memo', label:'メモ'}
+    ],
+    defaults:[
+      {name:'警察', phone:'110', memo:''},
+      {name:'消防・救急', phone:'119', memo:''},
+      {name:'災害用伝言ダイヤル', phone:'171', memo:''},
+      {name:'市役所・役場', phone:'', memo:''},
+      {name:'かかりつけの病院', phone:'', memo:''},
+      {name:'学校・保育園', phone:'', memo:''},
+      {name:'職場', phone:'', memo:''}
+    ]},
+  { id:'outside', icon:'🏢', title:'学校・職場にいる時', kind:'form',
+    fields:[
+      {k:'kids', label:'子どもの引き取りのルール', type:'textarea', ph:'例：震度5弱以上なら学校で待機。保護者が迎えに行くまで帰らない'},
+      {k:'work', label:'職場・外出先にいる時', type:'textarea',
+        def:'・すぐに帰ろうとしない（むやみに移動しない）\n・安全な場所で情報を集めてから動く\n・無事を171などで家族に知らせる'},
+      {k:'walk', label:'歩いて帰る時のルート', type:'textarea', ph:'例：〇〇通りをまっすぐ。約2時間'},
+      {k:'memo', label:'メモ', type:'textarea'}
+    ]},
+  { id:'types', icon:'⚡', title:'災害ごとの行動', kind:'form',
+    fields:[
+      {k:'quake', label:'地震の時', type:'textarea',
+        def:'・まず頭を守る（机の下など）\n・揺れがおさまったら火の元を確認\n・ドアを開けて出口を確保\n・家を出る時はブレーカーを落とす（通電火災を防ぐ）\n・海の近くなら、すぐ津波避難'},
+      {k:'fire', label:'火事の時', type:'textarea',
+        def:'・大声で「火事だ！」と知らせる\n・119番に通報\n・火が天井に届いたら消火をあきらめて逃げる\n・煙を吸わないよう、姿勢を低くして逃げる'},
+      {k:'flood', label:'大雨・台風の時', type:'textarea',
+        def:'・警戒レベル3で高齢者などは避難、レベル4で全員避難\n・水につかった道は歩かない（深さや側溝が見えない）\n・逃げ遅れたら家の2階以上へ\n・川や田んぼの様子を見に行かない'}
+    ]},
+  { id:'bag', icon:'🎒', title:'非常持ち出し袋', kind:'check',
+    hint:'半年に1回は中身を確認しましょう。確認が終わったら「チェックを全部外す」で次回に備えられます。',
+    defaults:['飲み水','非常食','懐中電灯','携帯ラジオ','モバイルバッテリー・充電ケーブル','予備の電池','常備薬・お薬手帳のコピー','救急セット（ばんそうこう等）','現金（小銭も）','保険証・身分証のコピー','マスク','ウェットティッシュ','携帯トイレ','ホイッスル（笛）','軍手','雨具','タオル','着替え・下着','メガネ・コンタクト','生理用品','赤ちゃん・子ども用品','家族の写真（はぐれた時に見せる）']},
+  { id:'stock', icon:'🥫', title:'備蓄品と期限', kind:'list', unit:'品', addLabel:'備蓄品を追加',
+    hint:'期限が3か月以内のものは「もうすぐ期限」、過ぎたものは「期限切れ」と表示されます。',
+    fields:[
+      {k:'name', label:'品名'},
+      {k:'qty', label:'数量・置き場所', ph:'例：2L×6本／台所の下'},
+      {k:'expiry', label:'期限', type:'date'}
+    ],
+    defaults:[
+      {name:'水（1人1日3L × 3日分以上）', qty:'', expiry:''},
+      {name:'食料（3日分〜1週間分）', qty:'', expiry:''},
+      {name:'カセットコンロ・ボンベ', qty:'', expiry:''},
+      {name:'簡易トイレ', qty:'', expiry:''}
+    ]},
+  { id:'notes', icon:'📝', title:'その他（ペット・大事なもの）', kind:'form',
+    fields:[
+      {k:'pet', label:'ペットのこと', type:'textarea', ph:'例：ケージとフードは玄関の物置。いっしょに避難する'},
+      {k:'valuables', label:'持ち出す大事なもの・置き場所', type:'textarea', ph:'例：通帳・印鑑は寝室の引き出し'},
+      {k:'home', label:'家の安全対策', type:'textarea', ph:'例：本棚・冷蔵庫を固定ずみ。寝室に重い物を置かない'},
+      {k:'memo', label:'メモ', type:'textarea'}
+    ]}
+];
+const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
+
+// ---------- データ ----------
+function defaultData(){
+  const d = {meta:{updatedAt:0, reviewed:'', familyName:''}};
+  for (const s of SECTIONS){
+    if (s.kind === 'form'){ d[s.id] = {}; for (const f of s.fields) d[s.id][f.k] = f.def || ''; }
+    else if (s.kind === 'list'){ d[s.id] = (s.defaults || []).map(x => ({...x})); }
+    else if (s.kind === 'check'){ d[s.id] = s.defaults.map(t => ({text:t, done:false})); }
+  }
+  return d;
+}
+function normalize(d){
+  const base = defaultData();
+  if (!d || typeof d !== 'object') return base;
+  if (d.meta && typeof d.meta === 'object') base.meta = {...base.meta, ...d.meta};
+  for (const s of SECTIONS){
+    const v = d[s.id];
+    if (s.kind === 'form'){
+      if (v && typeof v === 'object') for (const f of s.fields) if (typeof v[f.k] === 'string') base[s.id][f.k] = v[f.k];
+    } else if (Array.isArray(v)){
+      base[s.id] = v.filter(x => x && typeof x === 'object');
+    }
+  }
+  return base;
+}
+function readLocal(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } }
+function writeLocal(){
+  try { localStorage.setItem(KEY, JSON.stringify(data)); }
+  catch(e){ toast('この端末では保存できませんでした。「家族に配る・バックアップ」から書き出してください'); }
+}
+function persist(){ data.meta.updatedAt = Date.now(); writeLocal(); }
+
+function load(){
+  const local = readLocal();
+  let emb = null;
+  try { emb = JSON.parse(document.getElementById('embedded-data').textContent); } catch(e){}
+  if (emb && typeof emb === 'object'){
+    const embT = (emb.meta && emb.meta.updatedAt) || 0;
+    const locT = (local && local.meta && local.meta.updatedAt) || 0;
+    if (!local || (embT > locT && confirm('家族から受け取った新しい内容が入っています。\nこの内容に入れかえますか？'))){
+      data = normalize(emb); writeLocal(); return;
+    }
+  }
+  data = normalize(local);
+}
+
+// ---------- 道具 ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const filled = v => typeof v === 'string' && v.trim() !== '';
+const clone = o => JSON.parse(JSON.stringify(o));
+function telLink(p){ return `<a class="tel" href="tel:${esc(p.replace(/[^\d+#*]/g,''))}">📞 ${esc(p)}</a>`; }
+function showVal(f, v){
+  if (!filled(v)) return '<div class="empty">未設定</div>';
+  if (f.type === 'tel') return telLink(v);
+  if (f.type === 'date') return `<div class="val">${esc(fmtDate(v))}${expiryBadge(v)}</div>`;
+  return `<div class="val${f.big ? ' big' : ''}">${esc(v)}</div>`;
+}
+function fmtDate(v){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? `${m[1]}年${+m[2]}月${+m[3]}日` : v; }
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function daysUntil(v){ const t = Date.parse(v + 'T00:00:00'); if (isNaN(t)) return null; return Math.round((t - Date.parse(todayStr() + 'T00:00:00')) / 86400000); }
+function expiryState(v){ const n = daysUntil(v); if (n === null) return ''; if (n < 0) return 'expired'; if (n <= 90) return 'soon'; return ''; }
+function expiryBadge(v){ const s = expiryState(v); return s === 'expired' ? '<span class="badge red">期限切れ</span>' : s === 'soon' ? '<span class="badge orange">もうすぐ期限</span>' : ''; }
+let toastTimer;
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(e => e.remove());
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.body.appendChild(el);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 2600);
+}
+function header(title, back){
+  return `<header class="top"><div class="bar">${back ? `<a class="back" href="${back}">‹ 戻る</a>` : ''}<h1>${esc(title)}</h1></div></header>`;
+}
+function appTitle(){ return (filled(data.meta.familyName) ? data.meta.familyName.trim() + 'の' : 'わが家の') + '防災ノート'; }
+
+// ---------- 表示 ----------
+function sectionBody(s, opts = {}){
+  const v = data[s.id];
+  let h = '';
+  if (s.alert) h += `<div class="alert">⚠️ ${esc(s.alert)}</div>`;
+  if (s.hint && !opts.print) h += `<div class="hint">${esc(s.hint)}</div>`;
+  if (s.kind === 'form'){
+    h += '<div>' + s.fields.map(f => `<div class="field"><div class="lbl">${esc(f.label)}</div>${showVal(f, v[f.k])}</div>`).join('') + '</div>';
+    if (s.info) h += `<div class="info"><b>${esc(s.info.title)}</b>${esc(s.info.text)}</div>`;
+  } else if (s.kind === 'list'){
+    if (!v.length) h += '<div class="empty">まだ登録がありません。「編集する」から追加できます。</div>';
+    const [tf, ...rest] = s.fields;
+    for (const it of v){
+      const sub = s.id === 'family' && filled(it.relation) ? `<small>${esc(it.relation)}</small>` : '';
+      const rows = rest.filter(f => !(s.id === 'family' && f.k === 'relation')).map(f => {
+        const x = it[f.k];
+        if (!filled(x)) return s.id === 'phones' && f.k === 'phone' ? `<div class="row"><span class="k">${esc(f.label)}</span><span class="empty">未設定</span></div>` : '';
+        const shown = f.type === 'tel' ? telLink(x) : f.type === 'date' ? esc(fmtDate(x)) + expiryBadge(x) : esc(x);
+        return `<div class="row"><span class="k">${esc(f.label)}</span><span class="v2">${shown}</span></div>`;
+      }).join('');
+      h += `<div class="item"><div class="it">${filled(it[tf.k]) ? esc(it[tf.k]) : '<span class="empty">（名前なし）</span>'}${sub}</div>${rows}</div>`;
+    }
+  } else if (s.kind === 'check'){
+    const done = v.filter(x => x.done).length;
+    h += `<div class="muted">${done} / ${v.length} 準備できています</div><div class="progress"><i style="width:${v.length ? done / v.length * 100 : 0}%"></i></div>`;
+    h += '<div class="checks">' + v.map((x, i) => opts.print
+      ? `<label>${x.done ? '☑' : '☐'} <span>${esc(x.text)}</span></label>`
+      : `<label class="${x.done ? 'done' : ''}"><input type="checkbox" data-toggle="${i}" ${x.done ? 'checked' : ''}><span>${esc(x.text)}</span></label>`).join('') + '</div>';
+  }
+  return h;
+}
+
+function tileStatus(s){
+  const v = data[s.id];
+  if (s.kind === 'form'){ const n = s.fields.filter(f => filled(v[f.k])).length; return `${n} / ${s.fields.length} 項目`; }
+  if (s.kind === 'check') return `${v.filter(x => x.done).length} / ${v.length} 準備済み`;
+  if (s.id === 'stock'){
+    const bad = v.filter(x => expiryState(x.expiry)).length;
+    return bad ? `⚠️ 期限に注意 ${bad}品` : `${v.length}${s.unit}`;
+  }
+  return `${v.length}${s.unit}`;
+}
+
+function renderHome(){
+  const sh = data.shelter, ts = data.tsunami, ct = data.contact;
+  const q = (ic, lbl, v, link) => `<a class="qrow" href="${link}"><span class="ic">${ic}</span><span><div class="lbl">${lbl}</div><div class="v">${filled(v) ? esc(v) : '<span class="empty">未設定（タップして決める）</span>'}</div></span></a>`;
+  let h = header(appTitle()) + '<div class="wrap">';
+
+  const r = data.meta.reviewed;
+  const days = filled(r) ? -daysUntil(r) : null;
+  if (days === null) h += `<div class="banner warn"><span>家族みんなで内容を確認したら、見直した日を記録しましょう</span><button class="btn small" data-action="reviewed">今日見直した</button></div>`;
+  else if (days > 180) h += `<div class="banner warn"><span>前回の見直し（${esc(fmtDate(r))}）から半年以上たちました。家族で見直しましょう</span><button class="btn small" data-action="reviewed">今日見直した</button></div>`;
+  else h += `<div class="banner ok"><span>✅ 最後に家族で見直した日：${esc(fmtDate(r))}</span><button class="btn small" data-action="reviewed">今日見直した</button></div>`;
+
+  // iPhoneのSafariで開いていて、まだホーム画面から起動していない時だけ出す
+  if (navigator.standalone === false && location.protocol === 'https:') h += `<div class="hint"><b>📲 入力する前に、ホーム画面に追加してください</b><br>Safariの共有ボタン（□に↑）→「ホーム画面に追加」。追加したアイコンから開くと、電波がなくても使えます。Safariで入力した内容は、ホーム画面のアプリには引きつがれません。</div>`;
+
+  h += `<div class="card quick"><h2>いざという時はここを見る</h2>
+    ${q('📍', 'まず集まる場所', sh.meet, '#/s/shelter')}
+    ${q('🏫', '第一避難場所', sh.primary, '#/s/shelter')}
+    ${q('🌊', '津波の時はここへ', ts.place, '#/s/tsunami')}
+    ${q('📞', '171に登録する番号', ct.n171, '#/s/contact')}
+  </div>`;
+
+  h += '<div class="grid">' + SECTIONS.map(s => {
+    const warn = s.id === 'stock' && data.stock.some(x => expiryState(x.expiry));
+    return `<a class="tile${warn ? ' warn' : ''}" href="#/s/${s.id}"><span class="ic">${s.icon}</span><span class="t">${esc(s.title)}</span><span class="s">${esc(tileStatus(s))}</span></a>`;
+  }).join('') + '</div>';
+
+  h += `<div class="foot">
+    <a class="btn block" href="#/all">📄 全部まとめて見る・印刷する</a>
+    <a class="btn block" href="#/share">👪 家族に配る・バックアップ</a>
+    <p class="muted">このアプリはインターネットなしで使えます。入力した内容はこの端末の中だけに保存されます。</p>
+  </div></div>`;
+  $('#app').innerHTML = h;
+}
+
+function renderSection(s){
+  let h = header(s.icon + ' ' + s.title, '#/') + '<div class="wrap"><div class="card">' + sectionBody(s) + '</div>';
+  if (s.kind === 'check') h += `<button class="btn block" data-action="uncheck">チェックを全部外す（次の点検用）</button>`;
+  h += `</div><div class="actions"><div class="in"><a class="btn" href="#/">ホーム</a><a class="btn primary" href="#/s/${s.id}/edit">✏️ ${s.kind === 'check' ? '項目を編集' : '編集する'}</a></div></div>`;
+  $('#app').innerHTML = h;
+}
+
+let draft = null;
+function inputFor(f, value, attrs){
+  const ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
+  if (f.type === 'textarea') return `<textarea ${attrs}${ph}>${esc(value)}</textarea>`;
+  const t = f.type === 'tel' ? 'tel' : f.type === 'date' ? 'date' : 'text';
+  return `<input type="${t}" ${attrs}${ph} value="${esc(value)}">`;
+}
+function renderEdit(s){
+  if (!draft || draft.sid !== s.id) draft = {sid: s.id, v: clone(data[s.id])};
+  const v = draft.v;
+  let h = header('✏️ ' + s.title + ' を編集', '#/s/' + s.id) + '<div class="wrap"><div class="card">';
+  if (s.kind === 'form'){
+    h += s.fields.map(f => `<label class="f" for="f_${f.k}">${esc(f.label)}</label>${inputFor(f, v[f.k], `id="f_${f.k}" data-k="${f.k}"`)}`).join('');
+  } else if (s.kind === 'list'){
+    h += v.map((it, i) => `<div class="edit-item"><div class="head"><b>${i + 1}</b><button class="btn small danger" data-action="del" data-i="${i}">削除</button></div>` +
+      s.fields.map(f => `<label class="f">${esc(f.label)}</label>${inputFor(f, it[f.k] || '', `data-i="${i}" data-k="${f.k}"`)}`).join('') + '</div>').join('');
+    if (!v.length) h += '<p class="empty">まだありません</p>';
+    h += `<button class="btn block blue" data-action="add">＋ ${esc(s.addLabel)}</button>`;
+  } else if (s.kind === 'check'){
+    h += v.map((x, i) => `<div class="check-edit"><input type="text" data-i="${i}" data-k="text" value="${esc(x.text)}"><button class="btn small danger" data-action="del" data-i="${i}">削除</button></div>`).join('');
+    h += `<button class="btn block blue" data-action="add">＋ 項目を追加</button>`;
+  }
+  h += `</div></div><div class="actions"><div class="in"><button class="btn" data-action="cancel">やめる</button><button class="btn primary" data-action="save">保存する</button></div></div>`;
+  $('#app').innerHTML = h;
+}
+
+function renderAll(){
+  let h = header('全部まとめて見る', '#/') + '<div class="wrap">';
+  h += `<p class="noprint"><button class="btn blue" data-action="print">🖨️ 印刷する</button> <span class="muted">紙でも持っておくと、スマホの電池が切れても見られます。</span></p>`;
+  h += `<h2 style="margin:8px 0">${esc(appTitle())}</h2><p class="muted">印刷日：${esc(fmtDate(todayStr()))}${filled(data.meta.reviewed) ? '　最後に見直した日：' + esc(fmtDate(data.meta.reviewed)) : ''}</p>`;
+  for (const s of SECTIONS) h += `<section class="card"><h2>${s.icon} ${esc(s.title)}</h2>${sectionBody(s, {print:true})}</section>`;
+  h += '</div>';
+  $('#app').innerHTML = h;
+}
+
+function renderShare(){
+  $('#app').innerHTML = header('家族に配る・バックアップ', '#/') + `<div class="wrap">
+    <div class="card"><h2>🏠 家族の名前</h2>
+      <p class="muted">入れると、タイトルが「〇〇家の防災ノート」になります。</p>
+      <input type="text" data-meta="familyName" placeholder="例：山田家" value="${esc(data.meta.familyName)}">
+    </div>
+    <div class="card"><h2>👪 家族に配る</h2>
+      <p>今の内容が入ったアプリのファイルを作ります。LINE・メールなどで家族に送って、それぞれのスマホに保存してもらいましょう。開くと同じ内容が見られます。</p>
+      <button class="btn block primary" data-action="share-html">Android・パソコン用のファイルを作る</button>
+      <button class="btn block blue" data-action="share-json">iPhoneの家族に内容を送る</button>
+      <p class="muted">iPhoneで受け取る人：送られたファイルを「ファイル」に保存し、ホーム画面の「防災ノート」を開いて、この画面の「バックアップから読み込む」で選びます。</p>
+      <p class="muted">内容を変えたら、もう一度作って配りなおしてください。新しいファイルを開くと、内容を入れかえるか聞かれます。</p>
+    </div>
+    <div class="card"><h2>💾 バックアップ</h2>
+      <p>機種変更やデータが消えた時のために、内容をファイルに保存できます。</p>
+      <button class="btn block" data-action="export">バックアップを書き出す</button>
+      <button class="btn block" data-action="import">バックアップから読み込む</button>
+    </div>
+    <div class="card"><h2>🖨️ 紙に印刷する</h2>
+      <a class="btn block" href="#/all">全部まとめて見る・印刷する</a>
+    </div>
+    <div class="card"><h2>🗑️ 最初からやり直す</h2>
+      <button class="btn block danger" data-action="reset">入力した内容を全部消す</button>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const p = location.hash.replace(/^#\/?/, '').split('/');
+  if (!(p[0] === 's' && p[2] === 'edit')) draft = null;
+  if (p[0] === 's' && SEC[p[1]]) (p[2] === 'edit' ? renderEdit : renderSection)(SEC[p[1]]);
+  else if (p[0] === 'all') renderAll();
+  else if (p[0] === 'share') renderShare();
+  else renderHome();
+  document.title = appTitle();
+}
+
+// ---------- ファイル ----------
+function download(name, content, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+async function shareOrDownload(name, content, type){
+  try {
+    const file = new File([content], name, {type});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return; }
+  } catch(e){ if (e && e.name === 'AbortError') return; }
+  download(name, content, type);
+  toast('ファイルを保存しました');
+}
+function buildFamilyHtml(){
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return PAGE_SRC.replace(/<script id="embedded-data"[^>]*>[\s\S]*?<\/script>/,
+    () => '<script id="embedded-data" type="application/json">' + json + '<\/script>');
+}
+function stamp(){ return todayStr().replace(/-/g, ''); }
+
+// ---------- 操作 ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-action]'); if (!b) return;
+  const a = b.dataset.action;
+  const s = draft && SEC[draft.sid];
+  if (a === 'save' && draft){ data[draft.sid] = draft.v; const id = draft.sid; draft = null; persist(); toast('保存しました'); location.hash = '#/s/' + id; }
+  else if (a === 'cancel'){ const id = draft ? draft.sid : ''; draft = null; location.hash = id ? '#/s/' + id : '#/'; }
+  else if (a === 'add' && s){
+    draft.v.push(s.kind === 'check' ? {text:'', done:false} : Object.fromEntries(s.fields.map(f => [f.k, ''])));
+    renderEdit(s);
+    const ins = document.querySelectorAll(`[data-i="${draft.v.length - 1}"][data-k]`);
+    if (ins[0]){ ins[0].scrollIntoView({block:'center'}); ins[0].focus(); }
+  }
+  else if (a === 'del' && s){
+    const i = +b.dataset.i, it = draft.v[i];
+    const name = (it && (it.text || it.name)) || 'この項目';
+    if (confirm(`「${name}」を削除しますか？`)){ draft.v.splice(i, 1); const y = scrollY; renderEdit(s); scrollTo(0, y); }
+  }
+  else if (a === 'reviewed'){ data.meta.reviewed = todayStr(); persist(); render(); toast('見直した日を記録しました'); }
+  else if (a === 'uncheck'){ if (confirm('チェックを全部外しますか？')){ data.bag.forEach(x => x.done = false); persist(); render(); } }
+  else if (a === 'print'){ window.print(); }
+  else if (a === 'export'){ download(`防災ノート_バックアップ_${stamp()}.json`, JSON.stringify(data, null, 2), 'application/json'); toast('バックアップを保存しました'); }
+  else if (a === 'import'){ $('#importFile').value = ''; $('#importFile').click(); }
+  else if (a === 'share-json'){ shareOrDownload(`防災ノート_${stamp()}.json`, JSON.stringify(data, null, 2), 'application/json'); }
+  else if (a === 'share-html'){ shareOrDownload(`${appTitle()}.html`, buildFamilyHtml(), 'text/html'); }
+  else if (a === 'reset'){
+    if (confirm('入力した内容を全部消して、最初の状態にもどします。よろしいですか？') && confirm('本当に消しますか？元にはもどせません。')){
+      data = defaultData(); persist(); location.hash = '#/'; render(); toast('最初の状態にもどしました');
+    }
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (draft && t.dataset.k !== undefined){
+    if (t.dataset.i !== undefined){ const it = draft.v[+t.dataset.i]; if (it) it[t.dataset.k] = t.value; }
+    else draft.v[t.dataset.k] = t.value;
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.toggle !== undefined){
+    const it = data.bag[+t.dataset.toggle]; if (!it) return;
+    it.done = t.checked; persist(); const y = scrollY; render(); scrollTo(0, y);
+  } else if (t.dataset.meta){
+    data.meta[t.dataset.meta] = t.value; persist(); document.title = appTitle();
+  }
+});
+$('#importFile').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let d; try { d = JSON.parse(rd.result); } catch(err){ alert('このファイルは読み込めませんでした。'); return; }
+    if (!d || typeof d !== 'object' || !SECTIONS.some(s => s.id in d)){ alert('防災ノートのバックアップではないようです。'); return; }
+    if (!confirm('今の内容を、このバックアップの内容に入れかえますか？')) return;
+    data = normalize(d); persist(); location.hash = '#/'; render(); toast('読み込みました');
+  };
+  rd.readAsText(file);
+});
+window.addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+
+let data;
+load();
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>
