@@ -88,6 +88,22 @@
   .foot{display:flex;flex-direction:column;gap:8px;margin:18px 0}
   .muted{color:var(--muted);font-size:14px}
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:20;max-width:90vw}
+  .btn.know{padding:16px}
+  .kg{font-size:18px;margin:20px 0 4px}
+  .kh{font-size:17px;margin:18px 0 4px}
+  .kp{margin:6px 0}
+  .kl{margin:6px 0;padding-left:1.6em}
+  .kl li{margin:7px 0}
+  .kt{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+  .kt th,.kt td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+  .kt tr:first-child th{background:#f1ece4}
+  .lv tr:nth-child(2) th{background:#1f1f1f;color:#fff}
+  .lv tr:nth-child(3) th{background:#7b1fa2;color:#fff}
+  .lv tr:nth-child(4) th{background:var(--red);color:#fff}
+  .lv tr:nth-child(5) th{background:#fff176}
+  .fig{display:block;width:100%;max-width:380px;margin:12px auto}
+  .beat{transform-origin:160px 130px;animation:beat .545s infinite}
+  @keyframes beat{0%,100%{transform:scale(1)}40%{transform:scale(.78)}}
   @media print{
     body{background:#fff;font-size:12pt}
     header.top{position:static;background:#fff;color:#000;border-bottom:2px solid #000}
@@ -355,6 +371,8 @@ function renderHome(){
     ${q('📞', '171に登録する番号', ct.n171, '#/s/contact')}
   </div>`;
 
+  h += '<a class="btn block blue know" href="#/know">📖 防災の知識を読む</a>';
+
   h += '<div class="grid">' + SECTIONS.map(s => {
     const warn = s.id === 'stock' && data.stock.some(x => expiryState(x.expiry));
     return `<a class="tile${warn ? ' warn' : ''}" href="#/s/${s.id}"><span class="ic">${s.icon}</span><span class="t">${esc(s.title)}</span><span class="s">${esc(tileStatus(s))}</span></a>`;
@@ -437,10 +455,164 @@ function renderShare(){
   </div>`;
 }
 
+// ---------- 防災の知識（公式情報をもとにした読み物。家族の入力データとは別） ----------
+const KNOW_DATE = '2026年12月30日';
+const KSRC = {
+  cpr:['消防庁「主に市民が行う一次救命処置」（2026年10月・指針2025対応）','https://www.fdma.go.jp/laws/tutatsu/items/20261023_kyuuki_01.pdf'],
+  kega:['札幌市消防局「その他の応急手当」','https://www.city.sapporo.jp/s132/180602.html'],
+  yoko:['横浜市「応急手当」（防災教育資料）','https://bousaie-park.city.yokohama.lg.jp/wp-content/uploads/2025/03/10_zissen-oukyuu.pdf'],
+  level:['気象庁「防災気象情報が令和8年5月下旬から変わります」','https://www.jma.go.jp/jma/kishou/know/bosai/keiho-update2026/ppt/info2026_text.docx'],
+  tsunami:['気象庁「津波警報・注意報、津波情報、津波予報について」','https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html'],
+  shindo:['気象庁「震度階級関連解説表」','https://www.jma.go.jp/jma/kishou/know/shindo/kaisetsu.html'],
+  tfd:['東京消防庁「地震 その時10のポイント」','https://www.tfd.metro.tokyo.lg.jp/content/000003140.pdf'],
+  mansion:['東京消防庁「マンションの地震対策」','https://www.tfd.metro.tokyo.lg.jp/lfe/bou_topic/mansion_jisin.html'],
+  fukuoka:['福岡県「地震発生時の行動例」','https://www.bousai.pref.fukuoka.jp/mytimeline/earthquake/'],
+  gas:['消防庁 e-カレッジ「都市ガスを安全に使う為のポイント」','https://www.fdma.go.jp/relocation/e-college/cat67/cat50/cat48/53-1.html'],
+  gas2:['東京都「換気」の資料（ガス臭い時）','https://www.hokeniryo.metro.tokyo.lg.jp/documents/d/hokeniryo/kanki-1'],
+  power:['消費者庁「携帯発電機などの事故と停電復旧後の通電火災に注意」','https://www.caa.go.jp/policies/policy/consumer_safety/caution/caution_078/'],
+  candle:['東京都「ろうそくの安全性に関する調査」','https://www.metro.tokyo.lg.jp/information/press/2024/04/2024041811'],
+  phone:['ITmedia「災害時のスマホの電池」（報道記事）','https://www.itmedia.co.jp/mobile/articles/2607/29/news097.html'],
+  toilet:['神奈川県「携帯トイレを備蓄しましょう」','https://www.pref.kanagawa.jp/docs/j8g/bousai/keitaitoirebitiku.html'],
+  toilet2:['名古屋市熱田区「トイレは災害時も必需品！」','https://www.city.nagoya.jp/atsuta/kurashi/1022124/1036044.html'],
+  food:['厚生労働省「食中毒予防のために（避難所で過ごされる方へ）」','https://www.mhlw.go.jp/content/10600000/000331786.pdf'],
+  food2:['日本栄養士会ほか「衛生管理リーフレット」（厚生労働省掲載）','https://www.mhlw.go.jp/file/06-Seisakujouhou-10600000-Daijinkanboukouseikagakuka/2a.pdf'],
+  eco:['厚生労働省「エコノミークラス症候群 予防のために」','https://www.mhlw.go.jp/content/000356760.pdf'],
+  jaf:['JAF Mate「災害時の車中泊避難で注意すべきこと」','https://jafmate.jp/car/traffic_topics_20260729_1199511.html'],
+  milk:['広島市「液体ミルク」の資料','https://www.city.hiroshima.lg.jp/_res/projects/default_project/_page_/001/013/383/155363.pdf'],
+  meal:['東京都「避難生活の食事への配慮」の資料','https://www.fukushi.metro.tokyo.lg.jp/documents/d/fukushi/jda-dat'],
+  pet:['熊本市「ペットの災害対策」','https://www.city.kumamoto.jp/bousai/kiji00333220/index.html'],
+  pet2:['大阪市「ペットの災害対策ガイドライン」','https://www.city.osaka.lg.jp/kikikanrishitsu/cmsfiles/contents/0000474/474277/pet_guide.pdf'],
+  sonae:['首相官邸「災害への備え 事前にできること」','https://www.kantei.go.jp/jp/headline/bousai/sonae.html']
+};
+// 胸を押す位置とAEDパッドの位置（たおれた人を正面から見た図）
+const CPR_FIG = `<svg class="fig" viewBox="0 0 320 210" role="img" aria-label="胸の真ん中を押す。AEDのパッドは、たおれた人の右胸の上と、左わきの下に貼る">
+<circle cx="160" cy="34" r="25" fill="#f3d9c3"/><path d="M88 82 Q160 54 232 82 L222 204 L98 204 Z" fill="#f3d9c3"/>
+<rect x="108" y="84" width="32" height="38" rx="6" fill="#fff" stroke="#0b5394" stroke-width="3"/><rect x="190" y="138" width="30" height="40" rx="6" fill="#fff" stroke="#0b5394" stroke-width="3"/>
+<circle class="beat" cx="160" cy="130" r="17" fill="#b3261e"/><text x="160" y="135" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">押す</text>
+<text x="4" y="100" font-size="13" fill="#0b5394">パッド1</text><text x="4" y="117" font-size="12" fill="#333">右胸の上</text>
+<text x="240" y="156" font-size="13" fill="#0b5394">パッド2</text><text x="240" y="173" font-size="12" fill="#333">左わきの下</text></svg>`;
+// b: h=見出し, p=文, ol=順番, ul=箇条書き, warn=してはいけないこと・危険, table=表, call=電話, html=図
+const KNOW = [
+ {id:'cpr', g:0, icon:'❤️', title:'心肺蘇生とAED', src:['cpr','mansion'], b:[
+  {warn:'反応がない、またはわからない時は、迷わず始めてください。心停止でなかった場合の害を心配する必要はありません。'},
+  {call:'119'},
+  {ol:['まわりが安全か確かめる','肩をやさしくたたき、大声で呼びかける。反応がない、または迷う時は次へ','大声で人を呼び、「119番」と「AED」を頼む。1人なら自分で119番する。スピーカーにすると、教えてもらいながら両手を使える','胸とお腹の動きを見て、10秒以内に呼吸を確かめる。ふだんどおりでない、または迷う時は、すぐ胸を押す','胸の真ん中を、両手を重ねて真上から押す。強く（約5cm沈むまで）、速く（1分間に100〜120回）、休まず続ける','AEDが来たらすぐ電源を入れ、音声のとおりに動く。貼る間も胸を押し続ける','電気ショックの後も、「ショックは不要」と言われた後も、すぐ胸を押し始める']},
+  {html:CPR_FIG}, {p:'図の赤い丸は、押す速さの目安（1分間に110回）で動きます。機種によっては少しずれることがあります。'},
+  {h:'続け方', ul:['救急隊に引きつぐか、ふだんどおりの呼吸や動きがもどるまで続ける','代われる人がいれば、1〜2分ごとに交代する','人工呼吸は、訓練を受けていてできる人だけ。30回押して2回吹きこむ。自信がなければ胸を押すだけでよい','AEDの電源は切らず、パッドもはがさない']},
+  {h:'「しゃくりあげるような呼吸」に注意', p:'とぎれとぎれの呼吸は、ふだんどおりの呼吸ではありません。心停止と考えて胸を押します。'},
+  {h:'子ども・赤ちゃん', ul:['押す深さは、胸の厚さの約3分の1','子どもは体格に合わせて両手か片手で押す','赤ちゃん（1歳未満）は、左右の乳首を結ぶ線の真ん中を、片手の手のひらの付け根で押す（以前の「2本指」から変わりました）','小学校に入る前の子には、未就学児用のパッドかモードを使う。なければ大人用を使う']},
+  {h:'AEDを貼る時', ul:['胸がぬれていたら、ふいてから貼る','貼り薬ははがしてから貼る','胸に医療機器のふくらみがあれば、そこを避けて貼る','できるだけ人目から隠す。ただし命を助けることを優先する']}]},
+ {id:'chi', g:0, icon:'🩸', title:'出血・きず', src:['kega','yoko'], b:[
+  {warn:'大量に出ている時、血が止まらない時は、すぐ119番。'},{call:'119'},
+  {ol:['ビニール手袋か、ポリ袋を手にはめる（血に直接さわらない）','清潔なガーゼ、ハンカチ、タオルを傷に当てる','その上から、指や手のひらで強く押さえ続ける。止まらなければ両手で体重をかける']},
+  {h:'小さなきず', ul:['きれいな流水で、土や泥をしっかり洗い流す','血が止まったら、清潔なガーゼなどでおおう','土などで汚れた傷は破傷風のおそれがある。医療機関でみてもらう']},
+  {h:'鼻血', ul:['座って少し前かがみになり、小鼻を押さえる','上を向いたり、あおむけに寝たりしない']}]},
+ {id:'yakedo', g:0, icon:'🔥', title:'やけど', src:['kega','yoko'], b:[
+  {ol:['すぐに、きれいな流水で冷やす。痛みがやわらぐまで10〜20分が目安','服の上からやけどした時は、無理に脱がさず、服の上から冷やす']},
+  {warn:'範囲が広い、顔や陰部のやけど、痛みを感じないほど深いやけどは、冷やしながら119番。'},{call:'119'}]},
+ {id:'kossetsu', g:0, icon:'🦴', title:'骨折・ねんざ', src:['kega'], b:[
+  {p:'変形、ひどい腫れ、強い痛みがあれば、骨折と考えて手当をします。'},
+  {ol:['痛い所を動かさない。形を元にもどそうとしない','板、折った新聞紙、雑誌、段ボール、かさなどを添える','折れた所の上と下の関節まで、布などで固定する']},
+  {warn:'骨が飛び出している、折れた所に傷がある、太ももが変形している時は、すぐ119番。首を痛めたかもしれない人は、頭を動かさず119番。'},{call:'119'},
+  {h:'ねんざ・打ち身', p:'冷たいパックや氷水などで冷やします。'}]},
+ {id:'chissoku', g:0, icon:'😮', title:'のどに物が詰まった', src:['cpr'], b:[
+  {p:'強いせきができるなら、せきを続けさせます。声が出ない、息ができない時は次のようにします。'},{call:'119'},
+  {ol:['大声で人を呼び、119番を頼む。自分1人なら、119番より先に下の手当をする','背中（左右の肩甲骨の間）を、手のひらの付け根で強く5回ほどたたく','取れなければ、後ろから抱え、へそより上・みぞおちより下を5回ほど突き上げる','取れるか反応がなくなるまで、2と3をくり返す']},
+  {warn:'お腹の突き上げは、赤ちゃんと、妊娠中の人にはしない。'},
+  {h:'赤ちゃん', p:'頭を下げて、背中をたたくのと、胸の真ん中を突き上げるのを、5回ほどずつ交互にくり返します。'},
+  {h:'反応がなくなったら', p:'すぐ心肺蘇生を始めます。口の中に物が見えたら取りますが、見えないのに指を入れて探さないでください。'}]},
+ {id:'level', g:0, icon:'📢', title:'大雨の警戒レベル', src:['level'], b:[
+  {warn:'レベル4までに、危険な場所から全員避難。レベル5を待ってはいけません。'},
+  {table:[['レベル','すること'],['5　特別警報','災害が起きているか、目の前。すぐ命を守る行動をとる'],['4　危険警報','危険な場所にいる人は、全員避難'],['3　警報','お年寄りや障害のある人など、時間のかかる人は避難'],['2　注意報','ハザードマップで逃げ方を確かめる'],['1　早期注意情報','これから悪くなるかも。心の準備をする']], lv:true},
+  {h:'2026年5月に名前が変わりました', ul:['数字がつくのは「川の氾濫」「大雨」「土砂災害」「高潮」の4つ','「土砂災害警戒情報」は「レベル4 土砂災害危険警報」になった','「洪水警報・注意報」はなくなった。小さな川の危険は「大雨」、大きな川は「氾濫」の情報でわかる']},
+  {h:'市町村の避難情報', p:'レベル3は「高齢者等避難」、レベル4は「避難指示」、レベル5は「緊急安全確保」です。'}]},
+ {id:'tsunamik', g:0, icon:'🌊', title:'津波警報の種類', src:['tsunami'], b:[
+  {warn:'強い揺れ、または弱くても長い揺れを感じたら、警報を待たずにすぐ高い所へ。警報が間に合わないことがあります。'},
+  {table:[['種類','高さ','すること'],['大津波警報','3mをこえる（「巨大」と言うことも）','海や川のそばの人は、すぐ高台や避難ビルへ'],['津波警報','1mをこえ3mまで（「高い」と言うことも）','海や川のそばの人は、すぐ高台や避難ビルへ'],['津波注意報','0.2m〜1m','海の中の人はすぐ上がり、海岸から離れる']]},
+  {h:'おぼえておくこと', ul:['津波は何度も来る。後の波のほうが高いこともある','場所によって、予想より高くなることがある。「ここなら安心」と思わず、より高い所へ','「観測中」は、小さいという意味ではない。津波が来ている','警報・注意報が解除されるまでもどらない']}]},
+ {id:'shindo', g:0, icon:'📈', title:'震度の目安', src:['shindo'], b:[
+  {table:[['震度','まわりの様子'],['4','ほとんどの人が驚く。つり下げた物が大きく揺れる'],['5弱','物につかまりたいと感じる。食器や本が落ちることがある'],['5強','つかまらないと歩きにくい。固定していない家具が倒れることがある'],['6弱','立っているのがむずかしい。ドアが開かなくなることがある'],['6強','はわないと動けない。固定していない家具の多くが倒れる'],['7','固定していない家具のほとんどが動くか倒れ、飛ぶこともある']]},
+  {p:'震度5弱くらいから、停電、断水、ガスやエレベーターの停止が起きることがあります。同じ町でも、場所や階によって揺れ方はちがいます。'}]},
+ {id:'quakek', g:0, icon:'🏠', title:'地震の直後にすること', src:['tfd','fukuoka','gas','gas2','power','tsunami'], b:[
+  {h:'揺れている間', ul:['丈夫な机の下など、物が「落ちてこない・倒れてこない・動いてこない」所で頭を守る','無理に火を消しに行かない。あわてて外に飛び出さない']},
+  {warn:'海や川の近くにいる人は、揺れがおさまったら、下のことより先に高い所へ逃げる。'},
+  {h:'最初の数分', ol:['くつやスリッパをはく。割れたガラスや倒れた家具に注意','火の始末をする。火が出ていたら、落ちついて消す。炎が天井に届いたら逃げる','窓やドアを開けて、出口を確保する','家族の無事を確かめる']},
+  {h:'ガスくさい時', ul:['火を使わない','換気扇や電灯のスイッチにさわらない（火花で引火するおそれ）','窓やドアを開け、ガスの元栓を閉めて、ガス会社に連絡する']},
+  {h:'最初の数時間', ul:['となり近所の無事と、火事が起きていないかを確かめ合う','ラジオや市町村の情報で、正しい情報を得る','171などで家族に無事を知らせる','ブロック塀や、傾いた建物に近づかない']},
+  {h:'その日のうち（家を離れる時）', ul:['ブレーカーを切る。電気がもどった時の火事を防げる','ガスの元栓を閉める','行き先を書いたメモを残す（空き巣に見えにくい、家族で決めた場所に）']}]},
+ {id:'tojikome', g:0, icon:'🆘', title:'閉じ込められた時', src:['fukuoka','mansion'], b:[
+  {ol:['大声を出し続けない。体力がなくなる','硬い物でドアや壁をたたく。ホイッスルや、スマホの音が鳴るアプリで知らせる','電波があれば、119番や家族への電話、171で居場所を伝える']},{call:'119'},
+  {h:'エレベーターの中', ul:['インターホンや非常ボタンで助けを呼ぶ','自分でドアをこじ開けて出ようとしない']},
+  {h:'閉じ込められないために', ul:['揺れを感じたら、トイレやお風呂ではドアを開ける','ドアをふさぐ所に、倒れる家具を置かない','枕元に、ホイッスル・懐中電灯・スリッパを置く']}]},
+ {id:'toiletk', g:1, icon:'🚽', title:'断水した時のトイレ', src:['toilet','toilet2'], b:[
+  {warn:'地震の後は、排水管が無事とわかるまで水を流さない。マンションでは、下の階で汚水があふれることがあります。'},
+  {h:'携帯トイレの使い方', ol:['便座を上げ、大きめのポリ袋を便器にかぶせて、便座を下ろす','その上に、携帯トイレの袋をつける','用をたす','固める粉（凝固剤）をふりかける','上の袋だけを取り出し、空気を抜いて口をしっかりしばる']},
+  {p:'製品によって使い方がちがいます。説明書も見てください。使った袋は、ふたのある入れ物などに入れ、捨て方は市町村の案内に従います。'},
+  {h:'がまんしない', p:'トイレをがまんして水や食事を減らすと、体調をくずし、エコノミークラス症候群の原因にもなります。'},
+  {h:'必要な数', p:'1人1日5回が目安です。4人家族なら、3日分で60回、7日分で140回です。'}]},
+ {id:'mizu', g:1, icon:'💧', title:'水の節約と食中毒の予防', src:['food','food2','sonae'], b:[
+  {h:'食中毒を防ぐ', ul:['出された食事はすぐ食べる。時間がたった物は、思い切って捨てる','調理や食事の前、トイレの後は手を洗う。水がなければ、アルコールやウェットティッシュを使う','加熱する物は、中までしっかり火を通す','おにぎりは、素手でなくラップでにぎる','開けた缶詰などは、取っておかずに食べきる','下痢や熱がある人、手に傷がある人は、調理や配ることをしない']},
+  {h:'水を節約する', ul:['皿にラップをしいて使い、洗い物を減らす','飲み水と、トイレや掃除に使う生活用水を分ける']},
+  {warn:'飲む水は減らさない。水分が足りないと、体調をくずします。'},
+  {p:'下痢、吐き気、熱がある時は、早めに避難所の人や医師に相談してください。'}]},
+ {id:'teiden', g:1, icon:'🔦', title:'停電とスマホの電池', src:['power','candle','phone'], b:[
+  {warn:'発電機を、家の中・車の中・テントの中で使わない。一酸化炭素中毒で死ぬことがあります。外でも、窓や出入口から離れた風通しのよい所で使います。'},
+  {h:'停電したら', ul:['電気ストーブなど、熱くなる物のプラグを抜く','明かりは懐中電灯やランタンを使う。ろうそくは火事の事故が多い','家を離れる時は、ブレーカーを切る']},
+  {h:'電気がもどったら', ol:['水にぬれた物、コードが傷んだ物、こげた物は使わない','ブレーカーを入れ、プラグを1台ずつ差して様子を見る','変な音やにおいがしたら、すぐ使うのをやめる。煙が出たらブレーカーを切り、119番する']},
+  {h:'スマホの電池を長持ちさせる', ul:['低電力モード（省電力モード）にする','画面を暗くし、消えるまでの時間を短くする','急ぎでない動画やSNSをひかえる','使わない間は機内モードにする。ただし、その間は電話も緊急速報も届かないことがある']}]},
+ {id:'kuruma', g:1, icon:'🚗', title:'車で寝る時の注意', src:['eco','jaf'], b:[
+  {warn:'寝る時はエンジンを切る。雪でマフラーが埋まると、排気ガスが車内に入り、死ぬことがあります。一酸化炭素は色もにおいもありません。'},
+  {h:'エコノミークラス症候群を防ぐ', p:'せまい席で足を動かさないと、血のかたまりが肺に詰まることがあります。', ul:['ときどき軽い体操やストレッチをする','こまめに十分な水分をとる','かかとの上げ下げをし、ふくらはぎを軽くもむ','ゆったりした服を着て、ベルトをゆるめる','足を上げて寝る。席の段差は毛布や荷物でうめて平らにする','お酒をひかえ、できればたばこも吸わない']},
+  {warn:'急に息が苦しい、胸が痛い、片足が腫れて痛む時は、すぐ119番や医師へ。'},{call:'119'},
+  {ul:['お年寄りや妊娠中の人は、できるだけ車で寝ない','安全にトイレへ行ける所にとめる','夏は熱中症、冬は低体温症にも注意']}]},
+ {id:'hairyo', g:1, icon:'👶', title:'赤ちゃん・お年寄り・ペット', src:['milk','meal','eco','pet','pet2'], b:[
+  {h:'赤ちゃん', ul:['液体ミルクは、薄めず、温めずに、そのまま飲める。使う前に期限を見る','哺乳瓶が消毒できない時は、使い捨ての紙コップでも飲ませられる','はじめてだと嫌がることがある。ふだんに一度ためしておく']},
+  {h:'お年寄り・持病のある人・妊娠中の人', ul:['水分と食事が足りているか、まわりの人が声をかける','ときどき体を動かす','薬とお薬手帳を持ち出す。足りなくなる前に相談する','食べにくい物やアレルギーは、早めに避難所の人へ伝える']},
+  {h:'ペット', ul:['いっしょに避難所まで逃げる「同行避難」が基本','避難所で、同じ部屋にいられるとは限らない。受け入れを市町村に確かめておく','フード、水、薬は5日分以上。ケージ、リード、食器も用意する','迷子札やマイクロチップをつける']}]},
+ {id:'kagu', g:2, icon:'🪑', title:'家具の固定', src:['sonae','fukuoka'], b:[
+  {p:'大きな地震では「家具は必ず倒れる」と考えて備えます。'},
+  {ul:['家具を壁に固定する。むずかしければ、突っ張り棒とストッパーなど、いくつかを組み合わせる','寝室や子ども部屋には、できるだけ家具を置かない。置くなら背の低い物にする','倒れても、出入口をふさがない向きに置く','手の届く所に、懐中電灯、スリッパ、ホイッスルを置く']}]},
+ {id:'ryou', g:2, icon:'🥫', title:'備蓄の量の目安', src:['sonae','toilet'], b:[
+  {p:'最低3日分。大きな災害に備えて、1週間分あると安心です。'},
+  {table:[['4人家族なら','3日分','7日分'],['飲み水（1人1日3L）','36L','84L'],['食事（1日3食）','36食','84食'],['携帯トイレ（1日5回）','60回','140回']]},
+  {h:'続けるコツ', p:'ふだん食べる物を少し多めに買い、古い物から食べて、食べた分を買い足します（ローリングストック）。'},
+  {p:'カセットコンロ、トイレットペーパーも用意します。トイレなどに使う水も、飲み水とは別に必要です。'}]}
+];
+const KGROUPS = ['いざという時','避難生活・停電・断水','ふだんの備え'];
+const KN = Object.fromEntries(KNOW.map(k => [k.id, k]));
+function knowBlock(b){
+  const li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
+  let h = '';
+  if (b.warn) h += `<div class="alert">⚠️ ${esc(b.warn)}</div>`;
+  if (b.h) h += `<h3 class="kh">${esc(b.h)}</h3>`;
+  if (b.p) h += `<p class="kp">${esc(b.p)}</p>`;
+  if (b.call) h += `<a class="btn block primary noprint" href="tel:${b.call}">📞 ${b.call}番に電話する</a>`;
+  if (b.html) h += b.html;
+  if (b.ol) h += `<ol class="kl">${li(b.ol)}</ol>`;
+  if (b.ul) h += `<ul class="kl">${li(b.ul)}</ul>`;
+  if (b.table) h += `<table class="kt${b.lv ? ' lv' : ''}">${b.table.map((r, i) => '<tr>' + r.map((c, j) => i && j ? `<td>${esc(c)}</td>` : `<th scope="${i ? 'row' : 'col'}">${esc(c)}</th>`).join('') + '</tr>').join('')}</table>`;
+  return h;
+}
+function renderKnow(id){
+  const k = KN[id];
+  let h;
+  if (k){
+    h = header(k.icon + ' ' + k.title, '#/know') + `<div class="wrap"><div class="card">${k.b.map(knowBlock).join('')}</div>
+      <div class="muted"><b>もとにした情報</b>（${KNOW_DATE}に確認。短くまとめ直しています）<ul>${k.src.map(s => `<li><a href="${KSRC[s][1]}" target="_blank" rel="noopener">${esc(KSRC[s][0])}</a></li>`).join('')}</ul></div></div>
+      <div class="actions"><div class="in"><a class="btn" href="#/">ホーム</a><a class="btn blue" href="#/know">知識の一覧</a></div></div>`;
+  } else {
+    h = header('📖 防災の知識', '#/') + `<div class="wrap"><div class="alert">命の危険を感じたら、読むより先に逃げる・119番する。</div>` +
+      KGROUPS.map((g, i) => `<h2 class="kg">${g}</h2><div class="grid">${KNOW.filter(x => x.g === i).map(x => `<a class="tile" href="#/know/${x.id}"><span class="ic">${x.icon}</span><span class="t">${esc(x.title)}</span></a>`).join('')}</div>`).join('') +
+      `<p class="muted">電波がなくても読めます。公的機関などの情報を${KNOW_DATE}に確認し、短くまとめました。今出ている警報や避難所の様子は、ラジオや市町村の案内で確かめてください。</p></div>`;
+  }
+  $('#app').innerHTML = h;
+}
+
 function render(){
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (!(p[0] === 's' && p[2] === 'edit')) draft = null;
   if (p[0] === 's' && SEC[p[1]]) (p[2] === 'edit' ? renderEdit : renderSection)(SEC[p[1]]);
+  else if (p[0] === 'know') renderKnow(p[1]);
   else if (p[0] === 'all') renderAll();
   else if (p[0] === 'share') renderShare();
   else renderHome();

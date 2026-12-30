@@ -1,5 +1,5 @@
 // 電波がない時も開けるように、アプリ本体を端末に保存する（家族の入力内容はここでは扱わない）
-const CACHE = 'bousai-app-v1';
+const CACHE = 'bousai-app-v2';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
