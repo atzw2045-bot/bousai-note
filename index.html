@@ -89,6 +89,13 @@
   .muted{color:var(--muted);font-size:14px}
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:20;max-width:90vw}
   .btn.know{padding:16px}
+  .alarmBtn{display:block;width:100%;margin:12px 0;padding:22px 16px;border:3px solid var(--red);border-radius:16px;background:#fff;color:var(--red);font:inherit;cursor:pointer}
+  .alarmBtn b{display:block;font-size:22px}
+  .alarmBtn span{font-size:15px;color:var(--ink)}
+  .alarmBtn.on{background:var(--red);color:#fff}
+  .alarmBtn.on span{color:#fff}
+  #alarmBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#1f1f1f;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+  #alarmBar button{display:block;width:100%;max-width:720px;margin:0 auto;padding:16px;border:0;border-radius:12px;background:#fff;color:#1f1f1f;font:inherit;font-size:20px;font-weight:700;cursor:pointer}
   .kg{font-size:18px;margin:20px 0 4px}
   .kh{font-size:17px;margin:18px 0 4px}
   .kp{margin:6px 0}
@@ -371,6 +378,7 @@ function renderHome(){
     ${q('📞', '171に登録する番号', ct.n171, '#/s/contact')}
   </div>`;
 
+  h += '<a class="btn block primary know" href="#/alarm">🚨 助けを呼ぶ音を鳴らす</a>';
   h += '<a class="btn block blue know" href="#/know">📖 防災の知識を読む</a>';
 
   h += '<div class="grid">' + SECTIONS.map(s => {
@@ -541,7 +549,7 @@ const KNOW = [
   {h:'最初の数時間', ul:['となり近所の無事と、火事が起きていないかを確かめ合う','ラジオや市町村の情報で、正しい情報を得る','171などで家族に無事を知らせる','ブロック塀や、傾いた建物に近づかない']},
   {h:'その日のうち（家を離れる時）', ul:['ブレーカーを切る。電気がもどった時の火事を防げる','ガスの元栓を閉める','行き先を書いたメモを残す（空き巣に見えにくい、家族で決めた場所に）']}]},
  {id:'tojikome', g:0, icon:'🆘', title:'閉じ込められた時', src:['fukuoka','mansion'], b:[
-  {ol:['大声を出し続けない。体力がなくなる','硬い物でドアや壁をたたく。ホイッスルや、スマホの音が鳴るアプリで知らせる','電波があれば、119番や家族への電話、171で居場所を伝える']},{call:'119'},
+  {ol:['大声を出し続けない。体力がなくなる','硬い物でドアや壁をたたく。ホイッスルや、スマホの音が鳴るアプリで知らせる','電波があれば、119番や家族への電話、171で居場所を伝える']},{call:'119'},{html:'<a class="btn block blue noprint" href="#/alarm">🚨 このアプリで音を鳴らす</a>'},
   {h:'エレベーターの中', ul:['インターホンや非常ボタンで助けを呼ぶ','自分でドアをこじ開けて出ようとしない']},
   {h:'閉じ込められないために', ul:['揺れを感じたら、トイレやお風呂ではドアを開ける','ドアをふさぐ所に、倒れる家具を置かない','枕元に、ホイッスル・懐中電灯・スリッパを置く']}]},
  {id:'toiletk', g:1, icon:'🚽', title:'断水した時のトイレ', src:['toilet','toilet2'], b:[
@@ -608,10 +616,85 @@ function renderKnow(id){
   $('#app').innerHTML = h;
 }
 
+// ---------- 助けを呼ぶアラーム（音はここで作るので、電波も音声ファイルもいらない） ----------
+const alarmEl = new Audio();
+alarmEl.loop = true;
+let alarmMode = '', alarmLock = null;
+// 「ピー・ピー・ピー」を sets 回くり返し、そのあと rest 秒休む WAV を作る
+function alarmWav(sets, rest){
+  const R = 22050, beep = 0.5, gap = 0.2, pause = 0.6, one = (beep + gap) * 3 + pause;
+  const n = Math.round((one * sets + rest) * R), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, R, true); v.setUint32(28, R * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++){
+    const t = i / R, inSet = t % one, k = inSet % (beep + gap);
+    let x = 0;
+    if (t < one * sets && inSet < (beep + gap) * 3 && k < beep){
+      const edge = Math.min(1, k / 0.005, (beep - k) / 0.005);
+      // 高い音が聞こえにくい人にも届くように、高い音と低めの音を混ぜる
+      x = edge * (0.55 * Math.sign(Math.sin(2 * Math.PI * 2800 * t)) + 0.43 * Math.sign(Math.sin(2 * Math.PI * 1100 * t)));
+    }
+    v.setInt16(44 + i * 2, x * 32767, true);
+  }
+  return new Blob([buf], {type:'audio/wav'});
+}
+async function alarmStart(mode){
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+  if (alarmEl.src) URL.revokeObjectURL(alarmEl.src);
+  alarmEl.src = URL.createObjectURL(mode === 'rest' ? alarmWav(3, 20) : alarmWav(4, 0));
+  alarmEl.volume = 1;
+  alarmMode = mode;
+  try { await alarmEl.play(); }
+  catch(e){ if (e.name !== 'AbortError'){ alarmMode = ''; toast('音を鳴らせませんでした。もう一度押してください'); } }
+  alarmUi(); alarmWake();
+}
+function alarmStop(){ alarmMode = ''; alarmEl.pause(); if (alarmLock){ alarmLock.release().catch(() => {}); alarmLock = null; } alarmUi(); }
+// 鳴っている間は画面が消えないようにする（できない機種では何もしない）
+async function alarmWake(){
+  if (!alarmMode || alarmLock || !navigator.wakeLock) return;
+  try {
+    const l = await navigator.wakeLock.request('screen');
+    if (!alarmMode){ l.release(); return; }
+    alarmLock = l; l.addEventListener('release', () => { if (alarmLock === l) alarmLock = null; });
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) alarmWake(); });
+// 電話などで音が止まった時に「鳴らしています」と出し続けない
+alarmEl.addEventListener('pause', () => { if (alarmMode) setTimeout(() => { if (alarmMode && alarmEl.paused) alarmStop(); }, 300); });
+function alarmUi(){
+  let bar = $('#alarmBar');
+  if (alarmMode && !bar){
+    bar = document.createElement('div'); bar.id = 'alarmBar';
+    bar.innerHTML = '<button data-action="alarm-stop">■ 音を止める</button>'; document.body.appendChild(bar);
+  } else if (!alarmMode && bar) bar.remove();
+  document.querySelectorAll('[data-alarm]').forEach(b => b.classList.toggle('on', b.dataset.alarm === alarmMode));
+  const st = $('#alarmState');
+  if (st) st.textContent = alarmMode === 'rest' ? '鳴らしています（約8秒鳴って、約20秒休む）' : alarmMode ? '鳴らしています' : '止まっています';
+}
+function renderAlarm(){
+  $('#app').innerHTML = header('🚨 助けを呼ぶ音', '#/') + `<div class="wrap">
+    <div class="alert">⚠️ とても大きな音が出ます。耳から離して使ってください。</div>
+    <button class="alarmBtn" data-action="alarm" data-alarm="rest"><b>休みながら鳴らす</b><span>おすすめ。静かな間に、助けの声を聞ける</span></button>
+    <button class="alarmBtn" data-action="alarm" data-alarm="cont"><b>ずっと鳴らす</b><span>近くに人がいる時</span></button>
+    <p id="alarmState" class="muted" role="status" style="text-align:center;font-size:16px"></p>
+    <div class="card"><h2>使い方</h2><ul class="kl">
+      <li>先に、スマホの横のボタンで<b>音量をいちばん大きく</b>する。アプリからは音量を変えられません</li>
+      <li>イヤホンやBluetoothの機器は外す</li>
+      <li>画面をつけたまま使う。画面を消すと、音が止まることがある</li>
+      <li>人の声や物音が聞こえたら、音を止めて返事をする</li>
+      <li>電池が減ってきたら、硬い物で壁をたたく方法にかえる</li></ul></div>
+    <a class="btn block primary" href="tel:119">📞 電話がつながるなら、先に119番</a>
+    <a class="btn block" href="#/know/tojikome">🆘 閉じ込められた時にすること</a>
+    <p class="muted">緊急地震速報などを自動で知らせる機能ではありません。ためす時は、まわりの人が驚かない所で、小さな音量で鳴らしてください。</p></div>`;
+  alarmUi();
+}
+
 function render(){
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (!(p[0] === 's' && p[2] === 'edit')) draft = null;
   if (p[0] === 's' && SEC[p[1]]) (p[2] === 'edit' ? renderEdit : renderSection)(SEC[p[1]]);
+  else if (p[0] === 'alarm') renderAlarm();
   else if (p[0] === 'know') renderKnow(p[1]);
   else if (p[0] === 'all') renderAll();
   else if (p[0] === 'share') renderShare();
@@ -661,6 +744,8 @@ document.addEventListener('click', e => {
   }
   else if (a === 'reviewed'){ data.meta.reviewed = todayStr(); persist(); render(); toast('見直した日を記録しました'); }
   else if (a === 'uncheck'){ if (confirm('チェックを全部外しますか？')){ data.bag.forEach(x => x.done = false); persist(); render(); } }
+  else if (a === 'alarm'){ alarmMode === b.dataset.alarm ? alarmStop() : alarmStart(b.dataset.alarm); }
+  else if (a === 'alarm-stop'){ alarmStop(); }
   else if (a === 'print'){ window.print(); }
   else if (a === 'export'){ download(`防災ノート_バックアップ_${stamp()}.json`, JSON.stringify(data, null, 2), 'application/json'); toast('バックアップを保存しました'); }
   else if (a === 'import'){ $('#importFile').value = ''; $('#importFile').click(); }
